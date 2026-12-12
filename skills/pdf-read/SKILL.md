@@ -33,6 +33,15 @@ pdf-publish が「送り出す PDF を保証する」のに対し、こちらは
 pdf-reader-mcp が未接続なら成立しない。`npx @shuji-bonji/pdf-reader-mcp@latest` の
 接続を案内して停止する。
 
+**読むフォルダーの設定が要る**（pdf-reader-mcp 0.35.0〜）。reader は、利用者がサーバーの起動時に
+設定したフォルダーの中のファイルだけを読む。設定は、環境変数 `PDF_INPUT_DIRS`（読むフォルダー）と
+`PDF_OUTPUT_DIR`（pdf-writer-mcp が書くフォルダー。reader もここを読める）、または pdf-reader-mcp・
+pdf-verify-mcp・pdf-writer-mcp が共通で読む `~/.config/pdf-agent-stack/config.json`
+（`inputDirs`・`outputDir`）で行う。設定が無いと、`initialize` の `instructions` は
+`IMPORTANT — NOT CONFIGURED` で始まり、ファイルのパスを取る呼び出しはすべて断られる
+（扱いは Phase 0 の表）。ファイルは、フォルダーの中の絶対パスか、フォルダーからの相対パス
+（`reports/2026.pdf`）で渡す。
+
 `render_page` は optionalDependencies の `@hyzyla/pdfium`（PDFium の WASM 版）を使う。
 未インストールならツールがその旨とインストール方法を返すので、**そのメッセージを
 そのままユーザーに伝える**（Phase 4 が使えないことを Read Report に明記する）。
@@ -42,6 +51,19 @@ pdf-reader-mcp が未接続なら成立しない。`npx @shuji-bonji/pdf-reader-
 ### Phase 0 — 測る（summarize）
 
 `summarize` を `response_format: "json"` で 1 回呼ぶ。
+
+🔴 **`summarize` が `isError` で、読むフォルダーが理由のときは、文書を 1 バイトも読んでいない**
+（reader 0.35.0〜。0.36.0 の応答で確かめた）。本文は `error` / `code` / `retryable` / `hint` / `detail` の
+JSON で、`scope` も `metadata` も無い。`detail.reason` で分ける。
+
+| `code` と `detail.reason` | 何が起きたか | 判断 |
+|---|---|---|
+| `INVALID_ARGUMENT`・`LOCATIONS_NOT_SET` | 読むフォルダーが 1 つも設定されていない | **停止。** 利用者に設定を依頼する（`hint` と `detail.config_path` に、設定を書く場所がある）。設定の後はクライアントの再起動が要る。エージェントが設定を書き換えない |
+| `INVALID_ARGUMENT`・`OUTSIDE_LOCATIONS` | 渡したパスが、設定されたフォルダーの外にある（設定の値は `detail.input_dirs`・`detail.output_dir`） | フォルダーの中のパスに直すか、利用者にファイルの移動かフォルダーの追加を依頼する。**別のパスを探して回り込まない** |
+| `DOC_NOT_FOUND`・`NOT_FOUND_IN_LOCATIONS` | 相対パスが、設定されたどのフォルダーにも無い | ファイル名とフォルダーを利用者に確かめる |
+
+どの場合も、Read Report は「対象を読んでいない」と書き、理由にこの `detail.reason` を転記する。
+「文書に無い」「空だった」とは書かない。
 
 🔴 **数字より先に `scope` を読む。** v0.14.0 の `summarize` は 4 つの別々の読み
 （文書情報・1 ページ目のテキスト・画像数・抽出可能性の観測）から作られ、どれも
@@ -208,4 +230,5 @@ Phase 0 の観測で経路を選ぶ。複数該当なら該当ページごとに
 - 真正性・改ざんの判定（pdf-trust へ）
 - PDF の生成・変換・編集（pdf-publish へ）
 - URL 上の PDF への直接の構造検査 — read_url はテキストだけを返す。
-  他のツールを使うには先にローカルへダウンロードして file_path で渡す（#25）
+  他のツールを使うには先にローカルへダウンロードして file_path で渡す（#25）。ダウンロード先は、
+  reader の読むフォルダーの中にする（0.35.0〜。外に置いたファイルは `OUTSIDE_LOCATIONS` で断られる）
