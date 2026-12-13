@@ -65,9 +65,9 @@ JSON で、`scope` も `metadata` も無い。`detail.reason` で分ける。
 どの場合も、Read Report は「対象を読んでいない」と書き、理由にこの `detail.reason` を転記する。
 「文書に無い」「空だった」とは書かない。
 
-🔴 **数字より先に `scope` を読む。** v0.14.0 の `summarize` は 4 つの別々の読み
-（文書情報・1 ページ目のテキスト・画像数・抽出可能性の観測）から作られ、どれも
-単独で失敗する。行われなかった読みの項目は **`null`** であり、`0` でも `false` でも
+🔴 **数字より先に `scope` を読む。** `summarize` は 5 つの別々の読み
+（文書情報・1 ページ目のテキスト・画像数・抽出可能性の観測・XMP の宣言）から作られ、どれも
+単独で失敗する。v0.14.0・v0.15.x は最初の 4 つで、5 つ目（XMP の宣言）は v0.16.0 で入った。行われなかった読みの項目は **`null`** であり、`0` でも `false` でも
 `""` でもない。`null` を「無かった」として扱うと、観測していないことが観測の顔をする。
 
 | `scope` の項目 | `failed` のときに何が `null` になるか |
@@ -76,6 +76,7 @@ JSON で、`scope` も `metadata` も無い。`detail.reason` で分ける。
 | `textPreview` | `textPreview` と `hasText` |
 | `imageCount` | `imageCount` |
 | `extractabilityObservation` | `textExtractability` と `unreadablePages` |
+| `xmpDeclarations`（v0.16.0〜） | `declaredConformance`（**丸ごと**）。`declaredConformance` の中の `pdfaid`・`pdfuaid`・`tdm` が `null` なのは別の状態で、読めたうえで XMP にその宣言が無い |
 
 そのうえで、読み取りに使う観測は:
 
@@ -116,13 +117,13 @@ Phase 0 の観測で経路を選ぶ。複数該当なら該当ページごとに
 
   | 文書の状態 | reader v0.15.0 の応答 | 判断 |
   |---|---|---|
-  | 利用者パスワードが**空** | 成功応答（`isError` なし）。`isEncrypted: true` だが `scope` は 4 項目とも `read` で、`textExtractability` は `extracted`。本文も `search_text` も読める | **停止しない。** Phase 2/3 へ進み、暗号化されていた旨を Read Report に書く |
+  | 利用者パスワードが**空** | 成功応答（`isError` なし）。`isEncrypted: true` だが `scope` は全項目（v0.16.0 以降は 5 項目、v0.15.x は 4 項目）が `read` で、`textExtractability` は `extracted`。本文も `search_text` も読める | **停止しない。** Phase 2/3 へ進み、暗号化されていた旨を Read Report に書く |
   | 利用者パスワードが**空でない** | **`isError: true`**。本文は `scope` を持つ応答ではなく `error` / `code` / `retryable` / `hint` / `detail.cause` だけの JSON で、`code` は `ENCRYPTED_PDF`、`retryable` は `false`（reader は `password` を受け取らないので、同じ呼び出しを繰り返しても読めない）。`next_actions` は付かない（2026-11-06 に reader 0.20.1 で確かめた） | **停止**。パスワードを知っているなら qpdf 等での復号を案内し、復号後のファイルで最初からやり直す |
 
   🔴 **`isError` の応答を、フィールドが欠けた成功応答として読まない。** 空でない
   利用者パスワードの文書は鍵が導けない（ISO 32000-2 §7.6.4.3.2）ため、ファイル内の
-  間接オブジェクトを 1 つも読めない。`summarize` の 4 つの読みも `read_text` の
-  2 つの読みも全部失敗するので、reader は部分応答ではなくエラーを返す。
+  間接オブジェクトを 1 つも読めない。`summarize` の読みも `read_text` の
+  2 つの読みも失敗するので、reader は部分応答ではなくエラーを返す。
   **`metadata` も `scope` も無い。** 暗号化されていることは本文の `code` にだけ現れる。
 
   🔴 **reader v0.15.0 の `next` は、ここだけ観測と食い違う**（v0.15.1 で修正済み）。
