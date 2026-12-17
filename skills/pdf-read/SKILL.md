@@ -53,14 +53,18 @@ pdf-verify-mcp・pdf-writer-mcp が共通で読む `~/.config/pdf-agent-stack/co
 `summarize` を `response_format: "json"` で 1 回呼ぶ。
 
 🔴 **`summarize` が `isError` で、読むフォルダーが理由のときは、文書を 1 バイトも読んでいない**
-（reader 0.35.0〜。0.36.0 の応答で確かめた）。本文は `error` / `code` / `retryable` / `hint` / `detail` の
+（reader 0.35.0〜。0.36.1 の応答で確かめた）。本文は `error` / `code` / `retryable` / `hint` / `detail` の
 JSON で、`scope` も `metadata` も無い。`detail.reason` で分ける。
 
 | `code` と `detail.reason` | 何が起きたか | 判断 |
 |---|---|---|
-| `INVALID_ARGUMENT`・`LOCATIONS_NOT_SET` | 読むフォルダーが 1 つも設定されていない | **停止。** 利用者に設定を依頼する（`hint` と `detail.config_path` に、設定を書く場所がある）。設定の後はクライアントの再起動が要る。エージェントが設定を書き換えない |
-| `INVALID_ARGUMENT`・`OUTSIDE_LOCATIONS` | 渡したパスが、設定されたフォルダーの外にある（設定の値は `detail.input_dirs`・`detail.output_dir`） | フォルダーの中のパスに直すか、利用者にファイルの移動かフォルダーの追加を依頼する。**別のパスを探して回り込まない** |
+| `INVALID_ARGUMENT`・`LOCATIONS_NOT_SET` | 読むフォルダーが 1 つも設定されていない | **停止。** 利用者に設定を依頼する（`hint` と `detail.configPath` に、設定を書く場所がある）。設定の後はクライアントの再起動が要る。エージェントが設定を書き換えない |
+| `INVALID_ARGUMENT`・`OUTSIDE_LOCATIONS` | 渡したパスが、設定されたフォルダーの外にある（設定の値は `detail.inputDirs`・`detail.outputDir`） | フォルダーの中のパスに直すか、利用者にファイルの移動かフォルダーの追加を依頼する。**別のパスを探して回り込まない** |
 | `DOC_NOT_FOUND`・`NOT_FOUND_IN_LOCATIONS` | 相対パスが、設定されたどのフォルダーにも無い | ファイル名とフォルダーを利用者に確かめる |
+
+`detail` の項目は、まず新しい名前（`inputDirs`・`outputDir`・`configPath`）を読み、無ければ旧名
+（`input_dirs`・`output_dir`・`config_path`）を読む。reader 0.35.0・0.36.0 は旧名だけを返し、
+0.36.1 は新しい名前と旧名の両方を同じ値で返す。
 
 どの場合も、Read Report は「対象を読んでいない」と書き、理由にこの `detail.reason` を転記する。
 「文書に無い」「空だった」とは書かない。
