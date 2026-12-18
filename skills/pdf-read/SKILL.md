@@ -1,6 +1,6 @@
 ---
 name: pdf-read
-description: 大きな PDF・読めない PDF から必要な箇所を取り出す読み取りオーケストレーション。pdf-reader-mcp を軸に、summarize で文書の性質（ページ数・タグ・暗号化・テキスト抽出可能性）を測ってから、構造経路（extract_structured_text / extract_tables）・絞り込み経路（search_text → pages 指定の read_text）・画像経路（render_page）のいずれかで読む。読んだ範囲と読めなかった箇所を Read Report で申告する。ユーザーが「この PDF から〜を抜き出して」「PDF の内容を要約して」「この資料の第3章だけ読んで」「スキャン PDF を読んで」「500 ページあるから必要なとこだけ」「PDF の表をデータにして」などに言及したら、単発の read_text で済ませず必ずこの Skill を使う。真正性の監査は pdf-trust、生成・納品は pdf-publish。
+description: PDF から必要な箇所を読み取るときに使う（大きな PDF・スキャン PDF・表）。「この PDF から〜を抜き出して」「PDF を要約して」「第3章だけ読んで」「スキャン PDF を読んで」「PDF の表をデータにして」では、単発の read_text で済ませず必ずこの Skill を使う。pdf-reader-mcp の summarize で文書の性質（ページ数・タグ・暗号化・テキスト抽出可能性）を測ってから、構造経路（extract_structured_text / extract_tables）・絞り込み経路（search_text → pages 指定の read_text）・画像経路（render_page）のいずれかで読み、読んだ範囲と読めなかった箇所を Read Report で申告する。「500 ページあるから必要なとこだけ」にも使う。真正性の監査は pdf-trust、生成・納品は pdf-publish。
 ---
 
 # pdf-read — 読んだ範囲を申告する PDF 読み取りパイプライン
