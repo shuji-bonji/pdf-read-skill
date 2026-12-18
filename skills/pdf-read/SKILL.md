@@ -53,7 +53,7 @@ pdf-verify-mcp・pdf-writer-mcp が共通で読む `~/.config/pdf-agent-stack/co
 `summarize` を `responseFormat: "json"` で 1 回呼ぶ。
 
 🔴 **`summarize` が `isError` で、読むフォルダーが理由のときは、文書を 1 バイトも読んでいない**
-（reader 0.35.0〜。0.36.1 の応答で確かめた）。本文は `error` / `code` / `retryable` / `hint` / `detail` の
+（reader 0.35.0〜。0.36.1 と 0.39.0 の応答で確かめた）。本文は `error` / `code` / `retryable` / `hint` / `detail` の
 JSON で、`scope` も `metadata` も無い。`detail.reason` で分ける。
 
 | `code` と `detail.reason` | 何が起きたか | 判断 |
@@ -64,7 +64,8 @@ JSON で、`scope` も `metadata` も無い。`detail.reason` で分ける。
 
 `detail` の項目は、まず新しい名前（`inputDirs`・`outputDir`・`configPath`）を読み、無ければ旧名
 （`input_dirs`・`output_dir`・`config_path`）を読む。reader 0.35.0・0.36.0 は旧名だけを返し、
-0.36.1 は新しい名前と旧名の両方を同じ値で返す。
+0.36.1 は新しい名前と旧名の両方を同じ値で返す。0.37.0 からは新しい名前だけを返す
+（0.39.0 の応答で確かめた）。旧名を読むのは、0.36.x 以前の reader を掴んでいるときだけである。
 
 どの場合も、Read Report は「対象を読んでいない」と書き、理由にこの `detail.reason` を転記する。
 「文書に無い」「空だった」とは書かない。
