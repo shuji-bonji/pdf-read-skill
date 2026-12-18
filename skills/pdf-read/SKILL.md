@@ -27,7 +27,7 @@ pdf-publish が「送り出す PDF を保証する」のに対し、こちらは
 
 | MCP | 必須/任意 | 役割 |
 |---|---|---|
-| pdf-reader-mcp（**v0.35.0+ 推奨**・v0.14.0 以上で動作） | **必須** | 全経路。**v0.12.0 でテキスト抽出可能性の 3 値化（#21）・render_page（#23）・summarize の next 欄（#24）が入った**。それ未満では Phase 0 の分岐材料が無いため、後述の縮退手順で読む。**v0.14.0 で応答に `scope`（どこまで読んだか）が付き、読みが行われなかった項目が `null` になった** —— Phase 0 の分岐はこれを読む。**v0.15.0 から、鍵が導ける暗号化文書を復号して読み、v0.15.1 で `next` の助言が観測と一致した**（後述の暗号化の節）。**v0.35.0 で、読むフォルダーの設定が必須になり、エラーの本文が `error` / `code` / `retryable` / `hint` / `detail` の形になった** —— Phase 0 の最初の表はこの形を読む（下の「読むフォルダーの設定が要る」）。0.34.x 以前は設定なしで任意のパスを読み、`detail.reason` を返さない |
+| pdf-reader-mcp（**v0.39.0+ 推奨**・v0.14.0 以上で動作） | **必須** | 全経路。**v0.12.0 でテキスト抽出可能性の 3 値化（#21）・render_page（#23）・summarize の next 欄（#24）が入った**。それ未満では Phase 0 の分岐材料が無いため、後述の縮退手順で読む。**v0.14.0 で応答に `scope`（どこまで読んだか）が付き、読みが行われなかった項目が `null` になった** —— Phase 0 の分岐はこれを読む。**v0.15.0 から、鍵が導ける暗号化文書を復号して読み、v0.15.1 で `next` の助言が観測と一致した**（後述の暗号化の節）。**v0.35.0 で、読むフォルダーの設定が必須になり、エラーの本文が `error` / `code` / `retryable` / `hint` / `detail` の形になった** —— Phase 0 の最初の表はこの形を読む（下の「読むフォルダーの設定が要る」）。0.34.x 以前は設定なしで任意のパスを読み、`detail.reason` を返さない。**v0.39.0 で引数の名前が camelCase になった**（`filePath`・`responseFormat`・`splitColumns`・`compactWhitespace`・`maxResults` など）。この Skill は新しい名前で書いている。0.38.x 以前は `file_path`・`response_format` などの snake_case で渡す。0.39.x は旧名も受け付けて応答の最後に案内を足し、0.40.0 で旧名を断る |
 | pdf-spec-mcp | 任意 | 抽出可能性の根拠条文（§9.10.1 / §9.10.2）の照会 |
 
 pdf-reader-mcp が未接続なら成立しない。`npx @shuji-bonji/pdf-reader-mcp@latest` の
@@ -50,7 +50,7 @@ pdf-verify-mcp・pdf-writer-mcp が共通で読む `~/.config/pdf-agent-stack/co
 
 ### Phase 0 — 測る（summarize）
 
-`summarize` を `response_format: "json"` で 1 回呼ぶ。
+`summarize` を `responseFormat: "json"` で 1 回呼ぶ。
 
 🔴 **`summarize` が `isError` で、読むフォルダーが理由のときは、文書を 1 バイトも読んでいない**
 （reader 0.35.0〜。0.36.1 の応答で確かめた）。本文は `error` / `code` / `retryable` / `hint` / `detail` の
@@ -168,7 +168,7 @@ Phase 0 の観測で経路を選ぶ。複数該当なら該当ページごとに
 1. `pageCount` > 50、**または目的が「〜について書いてある箇所」**なら、
    **必ず `search_text` から入る**。`next` が空でも省かない。ヒットしたページ番号が pages 指定になる
 2. `read_text` に**明示の `pages`** を渡して読む。タグなし多段組は
-   `split_columns: 2 | 3`、帳票・様式は `compact_whitespace: true`。
+   `splitColumns: 2 | 3`、帳票・様式は `compactWhitespace: true`。
    **ヒットしたページの前後 1 ページを `pages` に足す**（p.12 がヒットなら
    `"11-13"`）。段落・表・脚注はページ境界をまたぐので、ヒットページだけを
    読むと冒頭が前ページの続き、末尾が次ページへの続きになっていても気づけない。
@@ -235,5 +235,5 @@ Phase 0 の観測で経路を選ぶ。複数該当なら該当ページごとに
 - 真正性・改ざんの判定（pdf-trust へ）
 - PDF の生成・変換・編集（pdf-publish へ）
 - URL 上の PDF への直接の構造検査 — read_url はテキストだけを返す。
-  他のツールを使うには先にローカルへダウンロードして file_path で渡す（#25）。ダウンロード先は、
+  他のツールを使うには先にローカルへダウンロードして filePath で渡す（#25）。ダウンロード先は、
   reader の読むフォルダーの中にする（0.35.0〜。外に置いたファイルは `OUTSIDE_LOCATIONS` で断られる）
